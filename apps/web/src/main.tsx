@@ -31,21 +31,26 @@ function App() {
   React.useEffect(() => {
     const pop = () => setPath(location.pathname);
     addEventListener("popstate", pop);
-    if (API) {
+    let active = true;
+    const refreshCore = () => {
+      if (!API) return;
       Promise.all([
         fetch(`${CORE_API_BASE}/health`, { cache: "no-store" }).then(async r => { if (!r.ok) throw new Error("health unavailable"); return r.json(); }),
         fetch(`${CORE_API_BASE}/api/v1/data/catalogue`, { cache: "no-store" }).then(async r => r.ok ? r.json() : null),
         fetch(`${CORE_API_BASE}/api/v1/storage/status`, { cache: "no-store" }).then(async r => r.ok ? r.json() : null),
       ]).then(([health, catalogue, storage]) => {
+        if (!active) return;
         setApi(health?.status === "ok" ? "ok" : "fallback");
         setCoreData({
           catalogueCount: typeof catalogue?.returned === "number" ? catalogue.returned : null,
           catalogueStatus: catalogue?.status || "unavailable",
           storageStatus: storage?.status || "unavailable",
         });
-      }).catch(() => setApi("fallback"));
-    }
-    return () => removeEventListener("popstate", pop);
+      }).catch(() => { if (active) setApi("fallback"); });
+    };
+    refreshCore();
+    const interval = setInterval(refreshCore, 60_000);
+    return () => { active = false; clearInterval(interval); removeEventListener("popstate", pop); };
   }, []);
   const go = (to: string) => { history.pushState({}, "", to); setPath(to); };
   const Page = pages[path] ?? Overview;
