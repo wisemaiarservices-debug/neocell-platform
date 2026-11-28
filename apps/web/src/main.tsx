@@ -4,7 +4,8 @@ import { Activity, BatteryCharging, FileBarChart, Gauge, LayoutDashboard, Lightb
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import "./styles.css";
 
-const API = (import.meta.env.VITE_NOVA_CORE_API_BASE ?? "https://neohaven.workers.dev").replace(/\\/+$/, "");
+const API = (import.meta.env.VITE_NOVA_CORE_API_BASE ?? "https://neohaven.workers.dev");
+const CORE_API_BASE = API.endsWith("/") ? API.slice(0, -1) : API;
 const nav = [
   ["/", "Overview", LayoutDashboard], ["/readiness", "Readiness", Gauge],
   ["/edge", "Edge Gateway", Router], ["/sensor-mesh", "Sensor Mesh", Radio],
@@ -32,9 +33,9 @@ function App() {
     addEventListener("popstate", pop);
     if (API) {
       Promise.all([
-        fetch(`${API}/health`, { cache: "no-store" }).then(async r => { if (!r.ok) throw new Error("health unavailable"); return r.json(); }),
-        fetch(`${API}/api/v1/data/catalogue`, { cache: "no-store" }).then(async r => r.ok ? r.json() : null),
-        fetch(`${API}/api/v1/storage/status`, { cache: "no-store" }).then(async r => r.ok ? r.json() : null),
+        fetch(`${CORE_API_BASE}/health`, { cache: "no-store" }).then(async r => { if (!r.ok) throw new Error("health unavailable"); return r.json(); }),
+        fetch(`${CORE_API_BASE}/api/v1/data/catalogue`, { cache: "no-store" }).then(async r => r.ok ? r.json() : null),
+        fetch(`${CORE_API_BASE}/api/v1/storage/status`, { cache: "no-store" }).then(async r => r.ok ? r.json() : null),
       ]).then(([health, catalogue, storage]) => {
         setApi(health?.status === "ok" ? "ok" : "fallback");
         setCoreData({
@@ -57,7 +58,7 @@ function App() {
     </aside>
     <main className="flex-1 min-w-0">
       <header className="border-b border-border bg-panel/80">
-        <div className="h-12 px-4 flex items-center gap-3"><Activity size={16} className="text-[var(--neo-green)]"/><b>SolarHub Agrivoltaic Demo Site</b><span className="text-xs text-muted-foreground hidden lg:inline">NHV-SH-01 / Heatwave infrastructure readiness</span><span className="ml-auto text-xs"><Radio size={13} className="inline mr-1"/>{live ? `API live: ${API}` : "Fallback demo - API-ready"}</span><ShieldCheck size={15}/></div>
+        <div className="h-12 px-4 flex items-center gap-3"><Activity size={16} className="text-[var(--neo-green)]"/><b>SolarHub Agrivoltaic Demo Site</b><span className="text-xs text-muted-foreground hidden lg:inline">NHV-SH-01 / Heatwave infrastructure readiness</span><span className="ml-auto text-xs"><Radio size={13} className="inline mr-1"/>{live ? `API live: ${CORE_API_BASE}` : "Fallback demo - API-ready"}</span><ShieldCheck size={15}/></div>
         <div className="px-4 pb-3 flex gap-2 overflow-x-auto">{metrics.map(([a,b,t]) => <Chip key={a} text={`${a}: ${b}`} tone={t}/>)}</div>
       </header>
       <div className="p-4 lg:p-6 space-y-5"><CorePanel data={coreData} /><Page /></div>
