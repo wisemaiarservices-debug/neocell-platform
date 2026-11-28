@@ -62,8 +62,9 @@ function App() {
       <div className="p-3 border-t border-border text-[11px] text-muted-foreground">Operator approval required.<br/>No autonomous physical control.</div>
     </aside>
     <main className="flex-1 min-w-0">
+      <div className="px-4 py-2 border-b border-border text-[11px] text-muted-foreground">DEMO DATA · Readiness, gateway, sensor, latency and infrastructure values are illustrative until verified device telemetry is ingested into NOVA Core.</div>
       <header className="border-b border-border bg-panel/80">
-        <div className="h-12 px-4 flex items-center gap-3"><Activity size={16} className="text-[var(--neo-green)]"/><b>SolarHub Agrivoltaic Demo Site</b><span className="text-xs text-muted-foreground hidden lg:inline">NHV-SH-01 / Heatwave infrastructure readiness</span><span className="ml-auto text-xs"><Radio size={13} className="inline mr-1"/>{live ? `API live: ${CORE_API_BASE}` : "Fallback demo - API-ready"}</span><ShieldCheck size={15}/></div>
+        <div className="h-12 px-4 flex items-center gap-3"><Activity size={16} className="text-[var(--neo-green)]"/><b>SolarHub Agrivoltaic Demo Site</b><span className="text-xs text-muted-foreground hidden lg:inline">NHV-SH-01 / Heatwave infrastructure readiness</span><span className="ml-auto text-xs"><Radio size={13} className="inline mr-1"/>{live ? "Core reachable" : "Core unavailable"}</span><ShieldCheck size={15}/></div>
         <div className="px-4 pb-3 flex gap-2 overflow-x-auto">{metrics.map(([a,b,t]) => <Chip key={a} text={`${a}: ${b}`} tone={t}/>)}</div>
       </header>
       <div className="p-4 lg:p-6 space-y-5"><CorePanel data={coreData} /><Page /></div>
