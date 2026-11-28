@@ -57,7 +57,7 @@ function App() {
   const live = api === "ok";
   return <div className="min-h-screen flex bg-background text-foreground">
     <aside className="hidden md:flex w-56 flex-col border-r border-border bg-panel">
-      <div className="p-4 border-b border-border"><b>NeoCell</b><div className="text-xs text-muted-foreground">NOVA Infrastructure</div><Chip text={live ? "API live" : "Fallback demo"} tone={live ? "good" : "warn"} /></div>
+      <div className="p-4 border-b border-border"><b>NeoCell</b><div className="text-xs text-muted-foreground">NOVA Infrastructure</div><Chip text={live ? "Core reachable" : "Core unavailable"} tone={live ? "good" : "warn"} /></div>
       <nav className="p-2 flex-1">{nav.map(([to, label, Icon]) => <button key={to} onClick={() => go(to)} className={`nav ${path === to ? "active" : ""}`}><Icon size={16}/>{label}</button>)}</nav>
       <div className="p-3 border-t border-border text-[11px] text-muted-foreground">Operator approval required.<br/>No autonomous physical control.</div>
     </aside>
