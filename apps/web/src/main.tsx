@@ -4,7 +4,7 @@ import { Activity, BatteryCharging, FileBarChart, Gauge, LayoutDashboard, Lightb
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import "./styles.css";
 
-const API = (import.meta.env.VITE_NOVA_CORE_API_BASE ?? "https://neohaven.workers.dev");
+const API = (import.meta.env.VITE_NOVA_CORE_API_BASE ?? "https://nova-core-api.neohaven.workers.dev");
 const CORE_API_BASE = API.endsWith("/") ? API.slice(0, -1) : API;
 const nav = [
   ["/", "Overview", LayoutDashboard], ["/readiness", "Readiness", Gauge],
