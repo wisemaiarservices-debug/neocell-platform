@@ -4,7 +4,8 @@ import { Activity, BatteryCharging, FileBarChart, Gauge, LayoutDashboard, Lightb
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import "./styles.css";
 
-const API = import.meta.env.VITE_NEOCELL_API_BASE ?? "";
+const API = (import.meta.env.VITE_NOVA_CORE_API_BASE ?? "https://nova-core-api.neohaven.workers.dev");
+const CORE_API_BASE = API.endsWith("/") ? API.slice(0, -1) : API;
 const nav = [
   ["/", "Overview", LayoutDashboard], ["/readiness", "Readiness", Gauge],
   ["/edge", "Edge Gateway", Router], ["/sensor-mesh", "Sensor Mesh", Radio],
@@ -26,29 +27,61 @@ const recs = [
 function App() {
   const [path, setPath] = React.useState(location.pathname);
   const [api, setApi] = React.useState(API ? "checking" : "fallback");
+  const [coreData, setCoreData] = React.useState<{ catalogueCount: number | null; catalogueStatus: string; storageStatus: string } | null>(null);
   React.useEffect(() => {
     const pop = () => setPath(location.pathname);
     addEventListener("popstate", pop);
-    if (API) fetch(`${API}/health`).then(r => r.ok ? r.json() : null).then(j => setApi(j?.status === "ok" ? "ok" : "fallback")).catch(() => setApi("fallback"));
-    return () => removeEventListener("popstate", pop);
+    let active = true;
+    const refreshCore = () => {
+      if (!API) return;
+      Promise.all([
+        fetch(`${CORE_API_BASE}/health`, { cache: "no-store" }).then(async r => { if (!r.ok) throw new Error("health unavailable"); return r.json(); }),
+        fetch(`${CORE_API_BASE}/api/v1/data/catalogue`, { cache: "no-store" }).then(async r => r.ok ? r.json() : null),
+        fetch(`${CORE_API_BASE}/api/v1/storage/status`, { cache: "no-store" }).then(async r => r.ok ? r.json() : null),
+      ]).then(([health, catalogue, storage]) => {
+        if (!active) return;
+        setApi(health?.status === "ok" ? "ok" : "fallback");
+        setCoreData({
+          catalogueCount: typeof catalogue?.returned === "number" ? catalogue.returned : null,
+          catalogueStatus: catalogue?.status || "unavailable",
+          storageStatus: storage?.status || "unavailable",
+        });
+      }).catch(() => { if (active) setApi("fallback"); });
+    };
+    refreshCore();
+    const interval = setInterval(refreshCore, 60_000);
+    return () => { active = false; clearInterval(interval); removeEventListener("popstate", pop); };
   }, []);
   const go = (to: string) => { history.pushState({}, "", to); setPath(to); };
   const Page = pages[path] ?? Overview;
   const live = api === "ok";
   return <div className="min-h-screen flex bg-background text-foreground">
     <aside className="hidden md:flex w-56 flex-col border-r border-border bg-panel">
-      <div className="p-4 border-b border-border"><b>NeoCell</b><div className="text-xs text-muted-foreground">NOVA Infrastructure</div><Chip text={live ? "API live" : "Fallback demo"} tone={live ? "good" : "warn"} /></div>
+      <div className="p-4 border-b border-border"><b>NeoCell</b><div className="text-xs text-muted-foreground">NOVA Infrastructure</div><Chip text={live ? "Core reachable" : "Core unavailable"} tone={live ? "good" : "warn"} /></div>
       <nav className="p-2 flex-1">{nav.map(([to, label, Icon]) => <button key={to} onClick={() => go(to)} className={`nav ${path === to ? "active" : ""}`}><Icon size={16}/>{label}</button>)}</nav>
       <div className="p-3 border-t border-border text-[11px] text-muted-foreground">Operator approval required.<br/>No autonomous physical control.</div>
     </aside>
     <main className="flex-1 min-w-0">
+      <div className="px-4 py-2 border-b border-border text-[11px] text-muted-foreground">DEMO DATA · Readiness, gateway, sensor, latency and infrastructure values are illustrative until verified device telemetry is ingested into NOVA Core.</div>
       <header className="border-b border-border bg-panel/80">
-        <div className="h-12 px-4 flex items-center gap-3"><Activity size={16} className="text-[var(--neo-green)]"/><b>SolarHub Agrivoltaic Demo Site</b><span className="text-xs text-muted-foreground hidden lg:inline">NHV-SH-01 / Heatwave infrastructure readiness</span><span className="ml-auto text-xs"><Radio size={13} className="inline mr-1"/>{live ? `API live: ${API}` : "Fallback demo - API-ready"}</span><ShieldCheck size={15}/></div>
+        <div className="h-12 px-4 flex items-center gap-3"><Activity size={16} className="text-[var(--neo-green)]"/><b>SolarHub Agrivoltaic Demo Site</b><span className="text-xs text-muted-foreground hidden lg:inline">NHV-SH-01 / Heatwave infrastructure readiness</span><span className="ml-auto text-xs"><Radio size={13} className="inline mr-1"/>{live ? "Core reachable" : "Core unavailable"}</span><ShieldCheck size={15}/></div>
         <div className="px-4 pb-3 flex gap-2 overflow-x-auto">{metrics.map(([a,b,t]) => <Chip key={a} text={`${a}: ${b}`} tone={t}/>)}</div>
       </header>
-      <div className="p-4 lg:p-6 space-y-5"><Page /></div>
+      <div className="p-4 lg:p-6 space-y-5"><CorePanel data={coreData} /><Page /></div>
     </main>
   </div>;
+}
+
+
+function CorePanel({ data }: { data: { catalogueCount: number | null; catalogueStatus: string; storageStatus: string } | null }) {
+  return <Panel title="NOVA Core · Live shared data">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="card"><small>Core API</small><strong className={data ? "good" : "warn"}>{data ? "Connected" : "Checking / unavailable"}</strong></div>
+      <div className="card"><small>Dataset catalogue</small><strong>{data?.catalogueCount ?? "Unavailable"}</strong><span className="muted">{data?.catalogueStatus ?? "No live response"}</span></div>
+      <div className="card"><small>Core storage</small><strong>{data?.storageStatus ?? "Unavailable"}</strong><span className="muted">Read-only schema status</span></div>
+    </div>
+    <p className="muted mt-3">Read-only live Core metadata. Gateway, sensor, readiness and latency figures shown in the product remain illustrative until verified device telemetry is ingested into NOVA Core.</p>
+  </Panel>;
 }
 
 function H({ title, body }: { title: string; body: string }) { return <div><div className="eyebrow">NOVA Infrastructure</div><h1>{title}</h1><p className="muted">{body}</p></div>; }
